@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RSVP Reader · local</title>
+
+<!--
+  RSVP Reader — a local, software-only version of the RSVP Nano reading device.
+  Runs by double-clicking this file (file://). See README.md to use it and
+  CLAUDE.md for architecture / how to extend it.
+
+  Structure:
+    css/styles.css   all styling + theme tokens
+    js/*.js          loaded in dependency order below (classic scripts, not
+                     ES modules, so file:// works). See js/namespace.js.
+-->
+
+<!-- Fonts the RSVP Nano device ships with. From CDN; degrade to system fonts
+     offline. To vendor locally, see CLAUDE.md "Offline fonts". -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lora:wght@400;600&family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<header>
+  <h1>RSVP Reader <span class="dot">●</span></h1>
+  <span class="pill" id="libraryName">No text loaded</span>
+  <span class="spacer"></span>
+  <span class="pill" id="statPill">0 / 0 words</span>
+</header>
+
+<div class="layout">
+  <!-- ============ READER STAGE ============ -->
+  <main class="stage">
+    <div class="reader">
+      <div class="reader-hint">Press <kbd>Space</kbd> to play/pause · <kbd>←</kbd> <kbd>→</kbd> step · <kbd>↑</kbd> <kbd>↓</kbd> speed</div>
+      <div class="guide top"></div>
+      <div class="guide bottom"></div>
+      <div class="word-wrap">
+        <div class="word" id="word"><span class="left"></span><span class="pivot"></span><span class="right"></span></div>
+      </div>
+      <div class="reader-meta" id="readerMeta">Load some text to begin</div>
+    </div>
+
+    <div class="transport">
+      <input type="range" id="progress" class="progress" min="0" max="0" value="0" step="1" />
+      <div class="controls">
+        <button class="icon" id="restartBtn" title="Restart (R)">⏮</button>
+        <button class="icon" id="backBtn" title="Back 1 (←)">◀</button>
+        <button class="primary" id="playBtn">Play</button>
+        <button class="icon" id="fwdBtn" title="Forward 1 (→)">▶</button>
+        <div class="grow"></div>
+        <div class="wpm-box">
+          <span>Speed</span>
+          <strong id="wpmLabel">350</strong>
+          <span>WPM</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ SIDEBAR / SETTINGS ============ -->
+  <aside class="sidebar">
+    <details class="group" open>
+      <summary>📖 Text</summary>
+      <div class="body">
+        <button id="clipboardBtn" class="full">📋 Read clipboard</button>
+        <label class="filebtn" for="fileInput">⬆ Load a file (.txt, .md, .rsvp)</label>
+        <input type="file" id="fileInput" accept=".txt,.md,.rsvp,.text" hidden />
+        <div class="field">
+          <label for="pasteArea"><span>…or paste below (or press <kbd>Ctrl</kbd>+<kbd>V</kbd> anywhere)</span></label>
+          <textarea id="pasteArea" placeholder="Paste a chapter, an article, anything…"></textarea>
+        </div>
+        <div class="row">
+          <button id="loadPasteBtn">Load text</button>
+          <button id="sampleBtn">Load sample</button>
+        </div>
+        <button id="exportBtn" class="full">💾 Save current text as .rsvp</button>
+        <div class="small" id="textStatus"></div>
+      </div>
+    </details>
+
+    <details class="group" open>
+      <summary>⚡ Pacing</summary>
+      <div class="body">
+        <div class="field">
+          <label for="wpm">Words per minute <span class="val" id="wpmVal">350</span></label>
+          <input type="range" id="wpm" min="100" max="1000" step="10" value="350" />
+        </div>
+        <div class="toggle">
+          <span>Slow down on punctuation</span>
+          <label class="switch"><input type="checkbox" id="punctDelay" checked /><span class="slider"></span></label>
+        </div>
+        <div class="toggle">
+          <span>Slow down on long words</span>
+          <label class="switch"><input type="checkbox" id="longDelay" checked /><span class="slider"></span></label>
+        </div>
+        <div class="toggle">
+          <span>Complexity delay (numbers, length)</span>
+          <label class="switch"><input type="checkbox" id="cplxDelay" checked /><span class="slider"></span></label>
+        </div>
+        <div class="toggle">
+          <span>Pause at paragraph breaks</span>
+          <label class="switch"><input type="checkbox" id="paraDelay" checked /><span class="slider"></span></label>
+        </div>
+        <div class="field">
+          <label for="chunk">Words shown at once <span class="val" id="chunkVal">1</span></label>
+          <input type="range" id="chunk" min="1" max="4" step="1" value="1" />
+        </div>
+      </div>
+    </details>
+
+    <details class="group">
+      <summary>🅰 Typography</summary>
+      <div class="body">
+        <div class="field">
+          <label for="font">Typeface</label>
+          <select id="font">
+            <option value="Lora, serif">Lora (serif)</option>
+            <option value="Inter, sans-serif">Inter (sans)</option>
+            <option value='"Atkinson Hyperlegible", sans-serif'>Atkinson Hyperlegible</option>
+            <option value='"OpenDyslexic", sans-serif'>OpenDyslexic</option>
+            <option value="ui-monospace, Menlo, Consolas, monospace">Monospace</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="size">Font size <span class="val" id="sizeVal">64 px</span></label>
+          <input type="range" id="size" min="28" max="120" step="2" value="64" />
+        </div>
+        <div class="field">
+          <label for="tracking">Letter spacing <span class="val" id="trackVal">0 px</span></label>
+          <input type="range" id="tracking" min="-1" max="8" step="0.5" value="0" />
+        </div>
+        <div class="toggle">
+          <span>Red focus highlight (ORP)</span>
+          <label class="switch"><input type="checkbox" id="focusOn" checked /><span class="slider"></span></label>
+        </div>
+        <div class="toggle">
+          <span>Show focus guides</span>
+          <label class="switch"><input type="checkbox" id="guidesOn" checked /><span class="slider"></span></label>
+        </div>
+        <div class="field">
+          <label for="theme">Theme</label>
+          <select id="theme">
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+            <option value="sepia">Sepia</option>
+          </select>
+        </div>
+      </div>
+    </details>
+
+    <div class="small">
+      Progress and settings are saved locally in your browser. Inspired by
+      <span class="linkish" id="aboutLink">RSVP Nano</span>. Runs fully offline once fonts are cached.
+    </div>
+  </aside>
+</div>
+
+<!-- Scripts, loaded in dependency order. Classic scripts (not modules) so the
+     page works straight from the file system. See js/namespace.js. -->
+<script src="js/namespace.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/text.js"></script>
+<script src="js/pacing.js"></script>
+<script src="js/reader.js"></script>
+<script src="js/rsvp-format.js"></script>
+<script src="js/sample.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

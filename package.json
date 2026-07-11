@@ -1,0 +1,12 @@
+{
+  "name": "local-rsvp-reader",
+  "version": "1.0.0",
+  "description": "A local, software-only RSVP (one-word-at-a-time) reader inspired by RSVP Nano. No build, no dependencies.",
+  "private": true,
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "test": "node tests/run.mjs"
+  },
+  "keywords": ["rsvp", "speed-reading", "reader", "orp", "vanilla-js"],
+  "license": "MIT"
+}

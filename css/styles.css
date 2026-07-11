@@ -1,0 +1,306 @@
+/* ==========================================================================
+   RSVP Reader — styles
+   --------------------------------------------------------------------------
+   Organized in sections:
+     1. Theme tokens (CSS custom properties, one block per theme)
+     2. Base / layout
+     3. Reader stage (the word display + focus guides)
+     4. Transport (progress bar + play controls)
+     5. Sidebar (settings panels)
+     6. Form controls (switches, sliders, file button)
+
+   All colors come from the CSS variables in section 1 — never hard-code a
+   color elsewhere, so themes stay consistent. To add a theme, copy a
+   :root[data-theme="..."] block and add an <option> in index.html.
+   ========================================================================== */
+
+/* 1. THEME TOKENS ---------------------------------------------------------- */
+:root {
+  --bg: #14161a;
+  --panel: #1c1f26;
+  --panel-2: #242832;
+  --text: #e7e9ee;
+  --muted: #9aa0ad;
+  --border: #2e333d;
+  --accent: #d23b3b;          /* red focus highlight, like the device */
+  --accent-soft: #f0a6a6;
+  --btn: #2a2f3a;
+  --btn-hover: #343a47;
+  --reader-bg: #0f1115;
+  --reader-text: #f4f5f7;
+}
+:root[data-theme="light"] {
+  --bg: #eef0f4;
+  --panel: #ffffff;
+  --panel-2: #f4f6fa;
+  --text: #1b1e24;
+  --muted: #5d646f;
+  --border: #d9dde4;
+  --accent: #c62828;
+  --accent-soft: #b85b5b;
+  --btn: #eceef3;
+  --btn-hover: #dfe3ea;
+  --reader-bg: #faf9f6;
+  --reader-text: #1a1c20;
+}
+:root[data-theme="sepia"] {
+  --bg: #e7ddc8;
+  --panel: #f3ecdc;
+  --panel-2: #ece2cd;
+  --text: #3a3326;
+  --muted: #7a6f59;
+  --border: #d3c6aa;
+  --accent: #b3402a;
+  --accent-soft: #a4624a;
+  --btn: #e3d8c0;
+  --btn-hover: #d8cab0;
+  --reader-bg: #f6efde;
+  --reader-text: #3a3326;
+}
+
+/* 2. BASE / LAYOUT --------------------------------------------------------- */
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+header h1 { font-size: 16px; font-weight: 600; margin: 0; letter-spacing: 0.3px; }
+header .dot { color: var(--accent); }
+header .spacer { flex: 1; }
+.pill {
+  font-size: 12px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  min-height: 0;
+}
+@media (max-width: 880px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { border-left: none !important; border-top: 1px solid var(--border); }
+}
+
+/* 3. READER STAGE ---------------------------------------------------------- */
+.stage { display: flex; flex-direction: column; min-width: 0; padding: 24px; }
+.reader {
+  flex: 1;
+  background: var(--reader-bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  min-height: 280px;
+}
+
+/* The word display uses a fixed pivot column so the focus letter stays pinned
+   to the horizontal center of the screen (ORP alignment). The left/right
+   spans get equal min-widths (set in reader.js render) to balance them. */
+.word-wrap { position: relative; width: 100%; display: flex; align-items: center; justify-content: center; }
+.guide {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  background: var(--accent);
+  opacity: 0.5;
+}
+.guide.top    { top: 14%;    height: 12%; }
+.guide.bottom { bottom: 14%; height: 12%; }
+
+.word {
+  font-family: var(--reader-font, "Lora", serif);
+  font-size: var(--reader-size, 64px);
+  letter-spacing: var(--reader-tracking, 0px);
+  color: var(--reader-text);
+  line-height: 1.1;
+  white-space: pre;
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+}
+.word .left  { text-align: right; }
+.word .pivot { color: var(--accent); }
+.word .right { text-align: left; }
+.word.no-focus .pivot { color: var(--reader-text); }  /* focus highlight off */
+
+.reader-meta {
+  position: absolute;
+  bottom: 14px; left: 0; right: 0;
+  text-align: center; color: var(--muted); font-size: 13px;
+}
+.reader-hint {
+  position: absolute;
+  top: 14px; left: 0; right: 0;
+  text-align: center; color: var(--muted); font-size: 12px; opacity: 0.8;
+}
+
+/* 4. TRANSPORT ------------------------------------------------------------- */
+.transport { margin-top: 18px; }
+.progress {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  appearance: none;
+  cursor: pointer;
+}
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+.controls { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--btn);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 14px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+button:hover { background: var(--btn-hover); }
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  min-width: 110px;
+  font-weight: 600;
+}
+button.primary:hover { filter: brightness(1.07); }
+button.icon { min-width: 44px; }
+.controls .grow { flex: 1; }
+.wpm-box { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.wpm-box strong { color: var(--text); font-size: 15px; }
+
+/* 5. SIDEBAR --------------------------------------------------------------- */
+.sidebar {
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  padding: 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.group { border: 1px solid var(--border); border-radius: 12px; background: var(--panel-2); }
+.group > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.group > summary::-webkit-details-marker { display: none; }
+.group[open] > summary { border-bottom: 1px solid var(--border); }
+.group .body { padding: 12px 14px; display: flex; flex-direction: column; gap: 14px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.field label .val { color: var(--text); font-variant-numeric: tabular-nums; }
+select, textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+}
+textarea { resize: vertical; min-height: 110px; line-height: 1.5; }
+.row { display: flex; gap: 8px; }
+.row > * { flex: 1; }
+button.full { width: 100%; }
+
+/* Transient status line under the Text controls (clipboard feedback etc.). */
+#textStatus:empty { display: none; }
+#textStatus { padding-top: 2px; }
+#textStatus.ok { color: var(--accent); }
+
+.small { font-size: 12px; color: var(--muted); }
+.linkish { color: var(--accent); cursor: pointer; text-decoration: underline; }
+kbd {
+  font-family: inherit;
+  font-size: 11px;
+  background: var(--btn);
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+
+/* 6. FORM CONTROLS (switches, file button) -------------------------------- */
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.switch { position: relative; width: 40px; height: 22px; flex: 0 0 auto; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  background: var(--btn);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  transition: 0.15s;
+}
+.slider::before {
+  content: "";
+  position: absolute;
+  height: 16px;
+  width: 16px;
+  left: 2px;
+  top: 2px;
+  background: var(--muted);
+  border-radius: 50%;
+  transition: 0.15s;
+}
+.switch input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+.switch input:checked + .slider::before { transform: translateX(18px); background: #fff; }
+
+.filebtn {
+  display: block;
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+}
+.filebtn:hover { color: var(--text); border-color: var(--accent); }
+
+/* Font assets the RSVP Nano device ships with. Loaded from CDN here; see
+   CLAUDE.md "Offline fonts" for how to vendor them locally. */
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("https://cdn.jsdelivr.net/npm/open-dyslexic@1.0.3/open-dyslexic-regular.woff") format("woff");
+  font-weight: 400;
+  font-display: swap;
+}

@@ -1,0 +1,15 @@
+# Dependencies (none currently, but in case tooling is added later)
+node_modules/
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Local fonts vendored for offline use (optional; see CLAUDE.md "Offline fonts")
+# css/fonts/
+
+# Claude Code local preview state (keep launch.json; ignore runtime artifacts)
+.claude/*.local.json
